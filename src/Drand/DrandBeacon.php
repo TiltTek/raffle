@@ -9,6 +9,7 @@ use Phil\Url\Exception\UrlException;
 use Phil\Url\Url;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Clock\Clock;
 use Symfony\Contracts\HttpClient\ChunkInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -24,7 +25,6 @@ use Tilttek\Raffle\Event\BeaconRelaysRead;
 use Tilttek\Raffle\Exception\BeaconRefused;
 use Tilttek\Raffle\Exception\BeaconUnavailable;
 use Tilttek\Raffle\Exception\InvalidRaffle;
-use Tilttek\Raffle\SystemClock;
 
 /**
  * drand, the randomness beacon of the League of Entropy, read over HTTP through Symfony HttpClient.
@@ -32,7 +32,9 @@ use Tilttek\Raffle\SystemClock;
  * Each read asks every relay at once and waits for their answers, each bounded in time and in size. A round is kept
  * only when its randomness is the SHA-256 of its signature, every relay that answered gives the same signature, and at
  * least the quorum of relays answered; with a signature verifier, the signature is also verified against the public
- * key of the chain, read from the relays and checked the same way. A relay that answers with a round or a chain that
+ * key of the chain: the key pinned, as `DrandChains` pins those of the public chains, or else the key read from the
+ * relays and checked the same way. A key read from a relay must hash to the chain's hash and be the key pinned, if
+ * any. A relay that answers with a round or a chain that
  * does not check stops the read: nothing is drawn from a beacon that two relays tell differently.
  *
  * Each read is reported, relay by relay — agreed, disagreed, invalid, silent, late, too long, unreachable —, through
@@ -74,7 +76,7 @@ final readonly class DrandBeacon implements RandomnessBeacon
         ?int $quorum = null,
         private float $timeout = 5.0,
         private ?EventDispatcherInterface $events = null,
-        private ClockInterface $clock = new SystemClock(),
+        private ClockInterface $clock = new Clock(),
     ) {
         $this->scheme = DrandScheme::tryFrom($chain->scheme) ?? throw InvalidRaffle::because(\sprintf('The scheme %s is not one of drand.', $chain->scheme));
         $this->relays = $this->relays($relays);
@@ -135,7 +137,7 @@ final readonly class DrandBeacon implements RandomnessBeacon
         $signatures = array_map(static fn (Beacon $beacon): string => $beacon->signature, $beacons);
         $beacon = $beacons[$this->settle('round '.$round, \count($bodies), $outcomes, $signatures, $invalid, \sprintf('The relays give different signatures for round %d.', $round))];
 
-        if ($this->signatures instanceof BeaconSignatureVerifier && !$this->signatures->verify($this->chain(), $beacon)) {
+        if ($this->signatures instanceof BeaconSignatureVerifier && !$this->signatures->verify(null === $this->chain->publicKey ? $this->chain() : $this->chain, $beacon)) {
             throw BeaconRefused::because(\sprintf('The signature of round %d does not verify against the public key of the chain.', $round));
         }
 
