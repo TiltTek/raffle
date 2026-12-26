@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e3ebd23b6ef730ce7dc2763f73e862d64f5c057bb66ac042ac3a48c613a1af0b -->
+<!-- phil-dev source-sha256=5ab343f3fc12d701dd59182d3e963303c8e3c9cad164dd09ad7e90c451fb1621 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,18 @@
 Tous les changements notables de `tilttek/raffle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.1.6-alpha - 2026-12-26
+
+### Modifié
+
+- Les dépendances de développement nomment `phil/bench`, qui exécute les bancs d'essai.
+
+### Sécurité
+
+- `RaffleProof::fromJson()`, et avec elle `RaffleVerifier::problemsOfJson()`, décodait un texte de 16 Mio au plus quel
+  que soit son contenu : des millions de valeurs sous une clé qu'une preuve ne connaît pas prenaient des centaines de
+  mégaoctets. Les valeurs sont maintenant comptées d'abord, 102 064 au plus.
 
 ## 0.1.5-alpha - 2026-12-22
 

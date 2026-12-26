@@ -6,6 +6,18 @@ All notable changes to `tilttek/raffle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.1.6-alpha - 2026-12-26
+
+### Changed
+
+- The development requirements name `phil/bench`, which runs the benchmarks.
+
+### Security
+
+- `RaffleProof::fromJson()`, and `RaffleVerifier::problemsOfJson()` with it, decoded a text of up to 16 MiB whatever it
+  held: millions of values under a key a proof does not know took hundreds of megabytes. The values are now counted
+  first, at most 102,064.
+
 ## 0.1.5-alpha - 2026-12-22
 
 ### Fixed
